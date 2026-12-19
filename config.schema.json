@@ -1,0 +1,76 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "market": {
+        "title": "Market",
+        "type": "string",
+        "enum": ["it", "fr", "es", "de"],
+        "default": "it",
+        "advanced": true,
+        "description": "Your Octopus Energy market — selects the Kraken API domain."
+      },
+      "signInIt": {
+        "type": "web_auth_capture",
+        "title": "Sign in with Octopus Energy Italia",
+        "description": "Sign in to your Octopus Energy customer portal in the browser. Doimus captures the Kraken token from the page — no need to copy it.",
+        "buttonLabel": "Sign in with Octopus Italia",
+        "doneLabel": "Signed in — save to use the token",
+        "url": "https://octopusenergy.it/login",
+        "successUrlContains": "octopusenergy.it",
+        "extractScript": "(function(){try{var out=[];function add(v){if(typeof v==='string'&&v){var m=v.match(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/);if(m)out.push(m[0]);else if(v.indexOf('eyJ')===0)out.push(v);}}function scan(s){try{for(var i=0;i<s.length;i++){var k=s.key(i),v=s.getItem(k);if(k&&/kraken|token|auth|jwt/i.test(k))add(v);}}catch(e){}}if(window.localStorage)scan(window.localStorage);if(window.sessionStorage)scan(window.sessionStorage);try{document.cookie.split(';').forEach(function(c){var p=c.split('=');if(/kraken|token|auth/i.test(p[0]))add(decodeURIComponent(p.slice(1).join('=')));});}catch(e){}for(var i=0;i<out.length;i++){var s=out[i],p=s.split('.');try{var b=p[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';var j=JSON.parse(atob(b));if(j&&(j.exp||j.iat))return JSON.stringify({token:s});}catch(e){}}return null;}catch(e){return null;}})()",
+        "showWhen": { "field": "market", "equals": "it" }
+      },
+      "signInEs": {
+        "type": "web_auth_capture",
+        "title": "Sign in with Octopus Energy España",
+        "description": "Sign in to your Octopus Energy customer portal in the browser. Doimus captures the Kraken token from the page — no need to copy it.",
+        "buttonLabel": "Sign in with Octopus España",
+        "doneLabel": "Signed in — save to use the token",
+        "url": "https://octopusenergy.es/login",
+        "successUrlContains": "octopusenergy.es",
+        "extractScript": "(function(){try{var out=[];function add(v){if(typeof v==='string'&&v){var m=v.match(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/);if(m)out.push(m[0]);else if(v.indexOf('eyJ')===0)out.push(v);}}function scan(s){try{for(var i=0;i<s.length;i++){var k=s.key(i),v=s.getItem(k);if(k&&/kraken|token|auth|jwt/i.test(k))add(v);}}catch(e){}}if(window.localStorage)scan(window.localStorage);if(window.sessionStorage)scan(window.sessionStorage);try{document.cookie.split(';').forEach(function(c){var p=c.split('=');if(/kraken|token|auth/i.test(p[0]))add(decodeURIComponent(p.slice(1).join('=')));});}catch(e){}for(var i=0;i<out.length;i++){var s=out[i],p=s.split('.');try{var b=p[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';var j=JSON.parse(atob(b));if(j&&(j.exp||j.iat))return JSON.stringify({token:s});}catch(e){}}return null;}catch(e){return null;}})()",
+        "showWhen": { "field": "market", "equals": "es" }
+      },
+      "signInDe": {
+        "type": "web_auth_capture",
+        "title": "Sign in with Octopus Energy Deutschland",
+        "description": "Sign in to your Octopus Energy customer portal in the browser. Doimus captures the Kraken token from the page — no need to copy it.",
+        "buttonLabel": "Sign in with Octopus Deutschland",
+        "doneLabel": "Signed in — save to use the token",
+        "url": "https://octopusenergy.de/login",
+        "successUrlContains": "octopusenergy.de",
+        "extractScript": "(function(){try{var out=[];function add(v){if(typeof v==='string'&&v){var m=v.match(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/);if(m)out.push(m[0]);else if(v.indexOf('eyJ')===0)out.push(v);}}function scan(s){try{for(var i=0;i<s.length;i++){var k=s.key(i),v=s.getItem(k);if(k&&/kraken|token|auth|jwt/i.test(k))add(v);}}catch(e){}}if(window.localStorage)scan(window.localStorage);if(window.sessionStorage)scan(window.sessionStorage);try{document.cookie.split(';').forEach(function(c){var p=c.split('=');if(/kraken|token|auth/i.test(p[0]))add(decodeURIComponent(p.slice(1).join('=')));});}catch(e){}for(var i=0;i<out.length;i++){var s=out[i],p=s.split('.');try{var b=p[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';var j=JSON.parse(atob(b));if(j&&(j.exp||j.iat))return JSON.stringify({token:s});}catch(e){}}return null;}catch(e){return null;}})()",
+        "showWhen": { "field": "market", "equals": "de" }
+      },
+      "token": {
+        "title": "Kraken token",
+        "type": "string",
+        "format": "password",
+        "advanced": true,
+        "description": "Filled automatically by the browser sign-in above. Alternatively, paste a Kraken token from your customer portal. Leave empty when signing in with email and password below."
+      },
+      "email": {
+        "title": "Email",
+        "type": "string",
+        "description": "Your Octopus Energy customer-portal email — only needed if you do not use the browser sign-in above."
+      },
+      "password": {
+        "title": "Password",
+        "type": "string",
+        "format": "password",
+        "description": "Only needed if you do not use the browser sign-in above. Stored encrypted on your hub."
+      },
+      "pollInterval": {
+        "title": "Poll Interval (minutes)",
+        "type": "integer",
+        "default": 60,
+        "minimum": 15,
+        "maximum": 1440,
+        "advanced": true,
+        "description": "How often the plugin refreshes consumption readings."
+      }
+    },
+    "required": ["market"]
+  }
+}
