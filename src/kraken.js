@@ -46,6 +46,37 @@ query ComprehensiveDataQuery($accountNumber: String!) {
             }
           }
         }
+        agreements(first: 10) {
+          edges {
+            node {
+              id
+              isActive
+              validFrom
+              validTo
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`;
+
+const AGREEMENT_RATES_QUERY = `
+query AgreementRates($agreementId: ID!, $activeAt: DateTime) {
+  agreementRates(agreementId: $agreementId, activeAt: $activeAt) {
+    edges {
+      node {
+        name
+        pricePerUnit
+        unit
+        unitDisplay
+        currency
+        category
+        validityPeriod {
+          start
+          end
+        }
       }
     }
   }
@@ -323,17 +354,52 @@ class KrakenClient {
       if (supplyPoints.length > 0) {
         const sp = supplyPoints[0];
         const prices = (sp.product && sp.product.prices) || {};
+        const agreements = ((sp.agreements && sp.agreements.edges) || []).map(
+          (edge) => edge && edge.node,
+        ).filter(Boolean);
+        const activeAgreement =
+          agreements.find((agreement) => agreement.isActive) || agreements[0] || null;
         return {
           propertyId: property.id,
           pod: sp.pod,
           productCode: (sp.product && sp.product.code) || null,
           productName: (sp.product && sp.product.displayName) || null,
           tariffPricePerKwh: parseFloat(prices.consumptionCharge),
+          agreementId: activeAgreement ? activeAgreement.id : null,
         };
       }
     }
 
     throw new KrakenError("no active electricity supply point found");
+  }
+
+  // Applicable unit rates for an agreement at a point in time. Time-of-use
+  // tariffs return the rates active at `activeAt`; a fixed tariff returns one
+  // rate whose validity period covers the requested instant.
+  async getAgreementRates(agreementId, activeAt = null) {
+    const variables = { agreementId };
+    if (activeAt) variables.activeAt = activeAt;
+    const response = await this._query(AGREEMENT_RATES_QUERY, variables);
+    const edges =
+      (response &&
+        response.data &&
+        response.data.agreementRates &&
+        response.data.agreementRates.edges) ||
+      [];
+    return edges
+      .map((edge) => edge && edge.node)
+      .filter((node) => node && node.pricePerUnit !== null && node.pricePerUnit !== undefined)
+      .map((node) => ({
+        name: node.name || "",
+        price: parseFloat(node.pricePerUnit),
+        unit: node.unit || "",
+        unitDisplay: node.unitDisplay || "",
+        currency: node.currency || "",
+        category: node.category || "",
+        validFrom: (node.validityPeriod && node.validityPeriod.start) || null,
+        validTo: (node.validityPeriod && node.validityPeriod.end) || null,
+      }))
+      .filter((rate) => Number.isFinite(rate.price));
   }
 
   // Kraken bill amounts are in minor units (cents). TV fees and ledger

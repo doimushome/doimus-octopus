@@ -39,3 +39,10 @@ Browser sign-in needs no password stored. The token is scoped to the market port
 ## License
 
 MIT — see [LICENSE.md](./LICENSE.md).
+
+## Unit price keys
+
+The meter publishes `price_current` (supplier unit price fallback), and when
+the Kraken agreement-rate API is available for the account, `price_next`,
+`price_unit`, `price_category`, `price_valid_until`, `price_slots` (JSON
+applicable-rate periods) and `price_updated_at`.

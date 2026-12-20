@@ -146,6 +146,43 @@ test("getSupplyPoint returns active agreement prices and POD", async () => {
   assert.strictEqual(supply.pod, "IT0000000012345");
   assert.strictEqual(supply.tariffPricePerKwh, 0.25);
   assert.strictEqual(supply.productCode, "E-PRODUCT");
+  assert.strictEqual(supply.agreementId, "agr-1");
+});
+
+test("getAgreementRates parses applicable rate periods", async () => {
+  const client = new KrakenClient("it", "a@b.c", "pwd", fakeTransport([
+    {
+      marker: "krakenTokenAuthentication",
+      handler: () => tokenResponse(),
+    },
+    {
+      marker: "agreementRates",
+      handler: () => ({
+        data: {
+          agreementRates: {
+            edges: [
+              {
+                node: {
+                  name: "Octopus Fissa",
+                  pricePerUnit: "0.25",
+                  unit: "KWH",
+                  unitDisplay: "€/kWh",
+                  currency: "EUR",
+                  category: "STANDARD_UNIT_RATE",
+                  validityPeriod: { start: "2026-01-01T00:00:00Z", end: "2026-12-31T23:59:59Z" },
+                },
+              },
+            ],
+          },
+        },
+      }),
+    },
+  ]));
+  const rates = await client.getAgreementRates("agr-1", "2026-06-01T00:00:00Z");
+  assert.strictEqual(rates.length, 1);
+  assert.strictEqual(rates[0].price, 0.25);
+  assert.strictEqual(rates[0].unitDisplay, "€/kWh");
+  assert.strictEqual(rates[0].validTo, "2026-12-31T23:59:59Z");
 });
 
 test("getSupplyPoint without active supply point throws", async () => {

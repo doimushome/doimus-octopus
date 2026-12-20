@@ -250,6 +250,57 @@ async function pollOnce() {
       extra.tariff_price_per_kwh = supply.tariffPricePerKwh;
     }
 
+    // Current and upcoming applicable rates from the agreement. Fixed tariffs
+    // answer the same rate for every instant; time-of-use tariffs can differ
+    // between now and the next half-hour slot.
+    if (supply.agreementId) {
+      try {
+        const nowIso = new Date().toISOString();
+        const nextSlot = Math.ceil((Date.now() + 1) / 1800000) * 1800000;
+        const currentRates = await client.getAgreementRates(supply.agreementId, nowIso);
+        const nextRates = await client.getAgreementRates(
+          supply.agreementId,
+          new Date(nextSlot).toISOString(),
+        );
+        log("debug", "Agreement rates current: " + JSON.stringify(currentRates));
+        log("debug", "Agreement rates next: " + JSON.stringify(nextRates));
+        const current = currentRates[0] || null;
+        const next = nextRates[0] || current;
+        if (current) {
+          extra.price_current = current.price;
+          extra.price_unit = current.unitDisplay || current.unit || "";
+          if (current.category) extra.price_category = current.category;
+          if (current.validTo) extra.price_valid_until = current.validTo;
+        }
+        if (next) extra.price_next = next.price;
+        const slots = [];
+        const seen = new Set();
+        for (const rate of [...currentRates, ...nextRates]) {
+          const slot = {
+            start: rate.validFrom,
+            end: rate.validTo,
+            price: rate.price,
+            name: rate.name,
+            category: rate.category,
+            unit: rate.unitDisplay || rate.unit,
+          };
+          const key = JSON.stringify(slot);
+          if (!seen.has(key)) {
+            seen.add(key);
+            slots.push(slot);
+          }
+        }
+        extra.price_slots = JSON.stringify(slots);
+        extra.price_updated_at = nowIso;
+      } catch (err) {
+        log("debug", `Agreement rates unavailable: ${err.message}`);
+      }
+    }
+    if (extra.price_current === undefined) {
+      const price = extra.tariff_price_per_kwh;
+      if (price != null && isFinite(price)) extra.price_current = price;
+    }
+
     // Month-to-date + per-day usage straight from the supplier. The hub only
     // accumulates energy deltas from when this plugin starts polling, so right
     // after install the current month would look almost empty; Kraken has the
