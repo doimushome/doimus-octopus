@@ -21,6 +21,13 @@ function hasCredentials(cfg) {
   return Boolean(cfg.token || (cfg.email && cfg.password));
 }
 
+// The four credential fields a config carries — one reader for the three
+// places that need them (testConfig, start, setConfig).
+function credentialsOf(config) {
+  const cfg = config || {};
+  return { market: cfg.market, email: cfg.email, password: cfg.password, token: cfg.token };
+}
+
 // Emits when the cumulative reading or its price metadata changes — a new
 // bill can arrive on a poll where the register itself did not move.
 function emitEnergy(api, energyKwh, extra) {
@@ -365,19 +372,15 @@ module.exports = {
     // instead of surfacing later as "no readings".
     api.onAction(async (action) => {
       if (action !== "testConfig") return undefined;
-      const cfg = api.getConfig();
-      const market = cfg.market;
-      const email = cfg.email;
-      const password = cfg.password;
-      const token = cfg.token;
-      if (!market || !hasCredentials(cfg)) {
+      const creds = credentialsOf(api.getConfig());
+      if (!creds.market || !hasCredentials(creds)) {
         return {
           ok: false,
           message: "Choose your market, then sign in above or enter your Octopus Energy email and password.",
         };
       }
       try {
-        const probe = createClient(market, email, password, token);
+        const probe = createClient(creds.market, creds.email, creds.password, creds.token);
         probe.setLogger(log);
         const accountNumber = await probe.getAccountNumber();
         await probe.getSupplyPoint(accountNumber);
@@ -387,30 +390,27 @@ module.exports = {
       }
     });
 
-    const market = config.market;
-    const email = config.email;
-    const password = config.password;
-    const token = config.token;
+    const creds = credentialsOf(config);
 
-    if (!market || !hasCredentials(config)) {
+    if (!creds.market || !hasCredentials(creds)) {
       log("error", "market and either a sign-in token or email and password are required.");
       return;
     }
 
     log(
       "info",
-      `Starting Octopus Energy plugin for market ${market}`,
+      `Starting Octopus Energy plugin for market ${creds.market}`,
     );
 
     try {
-      client = createClient(market, email, password, token);
+      client = createClient(creds.market, creds.email, creds.password, creds.token);
       client.setLogger(log);
     } catch (err) {
       log("error", err.message);
       return;
     }
 
-    const name = "Octopus Energy " + market.toUpperCase();
+    const name = "Octopus Energy " + creds.market.toUpperCase();
     api.registerDevice({
       id: DEVICE_ID,
       name,
@@ -431,12 +431,9 @@ module.exports = {
   // Called by the sandbox when the user edits the plugin config live.
   setConfig(config) {
     pluginConfig = config || {};
-    const market = (config || {}).market;
-    const email = (config || {}).email;
-    const password = (config || {}).password;
-    const token = (config || {}).token;
-    if (market && hasCredentials(config || {})) {
-      client = createClient(market, email, password, token);
+    const creds = credentialsOf(config);
+    if (creds.market && hasCredentials(creds)) {
+      client = createClient(creds.market, creds.email, creds.password, creds.token);
       if (log) client.setLogger(log);
       billCache = null;
       monthCache = null;
@@ -453,6 +450,4 @@ module.exports = {
 module.exports.__setClientFactory = function (factory) {
   createClient = factory;
 };
-module.exports.__pollOnce = function () {
-  return pollOnce();
-};
+module.exports.__pollOnce = pollOnce;

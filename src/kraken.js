@@ -256,11 +256,7 @@ class KrakenClient {
       );
     }
 
-    const token =
-      response &&
-      response.data &&
-      response.data.obtainKrakenToken &&
-      response.data.obtainKrakenToken.token;
+    const token = response?.data?.obtainKrakenToken?.token;
 
     if (!token) {
       throw new KrakenError("no token in response");
@@ -330,11 +326,7 @@ class KrakenClient {
 
   async getAccountNumber() {
     const response = await this._query(ACCOUNT_DISCOVERY_QUERY, {});
-    const accounts =
-      response &&
-      response.data &&
-      response.data.viewer &&
-      response.data.viewer.accounts;
+    const accounts = response?.data?.viewer?.accounts;
     if (!accounts || accounts.length === 0) {
       throw new KrakenError("no Octopus accounts found for this user");
     }
@@ -347,7 +339,7 @@ class KrakenClient {
       { accountNumber },
     );
 
-    const account = response && response.data && response.data.account;
+    const account = response?.data?.account;
     const properties = (account && account.properties) || [];
     for (const property of properties) {
       const supplyPoints = (property && property.electricitySupplyPoints) || [];
@@ -380,12 +372,7 @@ class KrakenClient {
     const variables = { agreementId };
     if (activeAt) variables.activeAt = activeAt;
     const response = await this._query(AGREEMENT_RATES_QUERY, variables);
-    const edges =
-      (response &&
-        response.data &&
-        response.data.agreementRates &&
-        response.data.agreementRates.edges) ||
-      [];
+    const edges = response?.data?.agreementRates?.edges || [];
     return edges
       .map((edge) => edge && edge.node)
       .filter((node) => node && node.pricePerUnit !== null && node.pricePerUnit !== undefined)
@@ -433,10 +420,7 @@ class KrakenClient {
     // The Kraken API rejects date-range queries without a pagination parameter
     // ("Pagination parameters not provided"). When a range is given and no
     // pagination was requested, fetch from the start of the window.
-    let first = null;
-    if ((startOn || endOn) && last == null) {
-      first = 1000;
-    }
+    const first = (startOn || endOn) && last == null ? 1000 : null;
     this._debug(`measurements request: startOn=${startOn} endOn=${endOn} first=${first} last=${last}`);
     const response = await this._query(
       ELECTRICITY_MEASUREMENTS_QUERY,
@@ -450,9 +434,7 @@ class KrakenClient {
       },
     );
 
-    const property = response && response.data && response.data.property;
-    const measurements =
-      (property && property.measurements && property.measurements.edges) || [];
+    const measurements = response?.data?.property?.measurements?.edges || [];
 
     const readings = measurements
       .map((edge) => edge && edge.node)
