@@ -1,6 +1,6 @@
 {
   "name": "doimus-octopus",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Doimus plugin for Octopus Energy (EU) — electricity consumption via the Kraken GraphQL API",
   "license": "MIT",
   "main": "src/index.js",
